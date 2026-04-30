@@ -1,5 +1,5 @@
 import streamlit as st
-from model import load_model, run_model, context_limit
+from model import run_model, context_limit
 
 st.set_page_config(
     page_title="Empathetic Assistant",
@@ -43,18 +43,17 @@ if content:
 
     with st.chat_message("assistant"):
         with st.spinner("Generating response..."):
-            if model is None or tokenizer is None:
-                model, tokenizer = load_model(st.session_state['version'])
 
-            response, was_truncated = run_model(model, tokenizer, st.session_state['messages'])
+            response, was_truncated = run_model(version, st.session_state['messages'])
             st.session_state['messages'].append({
                 'role': 'assistant',
                 'content': response
             })
 
-            st.markdown(response)
+            
             if was_truncated:
                 st.markdown("**...**", help="The response was truncated to keep context intact for a little longer.")
+
 
 
 if not 'context_window' in st.session_state:
