@@ -1,10 +1,9 @@
 
-from transformers import pipeline
+import torch
+from transformers import pipeline, AutoModelForCausalLM, AutoTokenizer
 import streamlit as st
 from typing import List, Dict
     
-# model = AutoModelForCausalLM.from_pretrained(path)
-# tokenizer = AutoTokenizer.from_pretrained(path)
 
 @st.cache_resource(show_spinner=False)
 def load_model(version: str):
@@ -14,9 +13,11 @@ def load_model(version: str):
         path = 'distilbert/distilgpt2'
 
     with st.spinner(f"Loading {path}..."):
-        pipe = pipeline('text-generation', model=path, tokenizer=path)
+        model = AutoModelForCausalLM.from_pretrained(path)
+        tokenizer = AutoTokenizer.from_pretrained(path)
+        # pipe = pipeline('text-generation', model=path, tokenizer=path)
 
-    return pipe
+    return model, tokenizer
 
 
 def format_conversation(messages: List[Dict]) -> str:
@@ -35,12 +36,33 @@ def format_conversation(messages: List[Dict]) -> str:
     return text
 
 
-def run_model(model, messages: List[Dict]):
+context_limit = 1024
+max_new_tokens = 384
+max_input_tokens = 640
+
+def run_model(model, tokenizer, messages: List[Dict]):
     formatted = format_conversation(messages)
-    output  = model(formatted, max_length=512, max_new_tokens=512, truncation=True, num_return_sequences=1)
-    text = output[0]['generated_text']
-    print('TTT'+text)
-    # 'User: ' + len(messages[-1]['content']) + '\n\nAssistant: '
-    text = text[len(messages[-1]['content']) + 19:]
-    text = text.strip()
-    return text
+    
+
+    inputs = tokenizer(formatted, return_tensors='pt', truncation=True, max_length=max_input_tokens)
+    num_tokens_prompt = inputs.input_ids.shape[1]
+
+    with torch.no_grad():
+        outputs = model.generate(
+            **inputs, max_new_tokens=max_new_tokens, do_sample=True, temperature=0.7, 
+        )
+
+    output_tokens = outputs[0]
+    st.session_state['context_window'] = len(output_tokens) / context_limit
+
+    output_without_prompt = output_tokens[num_tokens_prompt:]
+    was_truncated = False
+    if len(output_without_prompt) == max_new_tokens:
+        was_truncated = True
+
+    text = tokenizer.decode(
+        output_without_prompt,
+        skip_special_tokens=True
+    )
+
+    return text, was_truncated
