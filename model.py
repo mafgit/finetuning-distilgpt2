@@ -15,7 +15,6 @@ def load_model(version: str):
 
     with st.spinner(f"Loading {path}..."):
         pipe = pipeline('text-generation', model=path, tokenizer=path)
-        pipe.model.model.
 
     return pipe
 
