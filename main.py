@@ -1,20 +1,25 @@
 import streamlit as st
-from model import run_model, context_limit
+from model import run_model
 
 st.set_page_config(
     page_title="Empathetic Assistant",
     page_icon="❄️")
 
+# intro
 st.title("❄️ Empathetic Assistant")
 
-with st.expander("Settings", icon=':material/settings:'):
-    version_options = ["Empathetic (Fine-tuned DistilGPT2)", "Original DistilGPT2"]
+with st.expander("About", icon=':material/info:', expanded=True):
+    st.markdown("> This app features a fine-tuned version of `DistilGPT2` on `Estwld/empathetic_dialogues_llm` dataset.\n")
+    
+    # settings
+    version_options = ["mafgit/empathetic-distilgpt2", "distilbert/distilgpt2"]
     version = st.selectbox("Select model version", version_options, index=0, key='version')
 
-st.markdown("> This app features a fine-tuned version of `DistilGPT2` on `Estwld/empathetic_dialogues_llm` dataset.\n" "> Since it is a very small model, don't expect it to be too intelligent.")
+    st.warning("Since it is a very small model and the dataset is not enough, it is still extremely limited, although differences are clearly visible.")
 
 
 
+# message history
 if not 'messages' in st.session_state:
     st.session_state['messages'] = []
 
@@ -25,6 +30,8 @@ else:
         with st.chat_message(message['role']):
             st.markdown(message['content'])
 
+
+# input
 content = st.chat_input("Hello! How can I assist you today?")
 
 if content:
@@ -33,6 +40,8 @@ if content:
 model = None
 tokenizer = None
 
+
+# inference
 if content:
     st.session_state['messages'].append({
         'role': 'user',
@@ -56,6 +65,7 @@ if content:
 
 
 
+# context window usage
 if not 'context_window' in st.session_state:
     st.session_state['context_window'] = 0.0
 
